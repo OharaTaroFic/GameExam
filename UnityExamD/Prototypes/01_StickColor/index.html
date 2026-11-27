@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+<title>ExamD スティックの色の比較（試作 01）</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #222; overflow: hidden; font-family: "Noto Sans JP", "Yu Gothic", sans-serif; }
+  body { display: flex; justify-content: center; align-items: flex-start; gap: 16px; }
+  /* ゲームの画面（スマホでは全面、PC では 9:16 の箱） */
+  .game {
+    position: relative; height: 100dvh; width: min(100vw, calc(100dvh * 9 / 16));
+    background: url(bg.png) center / cover no-repeat; touch-action: none; user-select: none; -webkit-user-select: none;
+    overflow: hidden; image-rendering: auto;
+  }
+  .game svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  .stick { display: none; }
+  .stick.show { display: inline; }
+  .blob { filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.35)); }
+  .gloss { fill: url(#gGloss); }
+  /* 色の案 */
+  [data-style="1"] .blob { fill: url(#gOrange); fill-opacity: .85; stroke: #98115d; }
+  [data-style="1"] .dot  { fill: #ffeb53; opacity: .9; }
+  [data-style="2"] .blob { fill: rgba(43, 229, 179, .55); stroke: #007b88; }
+  [data-style="2"] .dot  { fill: url(#gOrange); stroke: #98115d; stroke-width: 2; }
+  [data-style="3"] .blob { fill: rgba(255, 255, 255, .5); stroke: #fff; }
+  [data-style="3"] .dot  { fill: #fff; stroke: rgba(0, 0, 0, .25); stroke-width: 1.5; }
+  [data-style="4"] .blob { fill: url(#gYellow); fill-opacity: .88; stroke: #8a5200; }
+  [data-style="4"] .dot  { fill: #fffbe0; stroke: #8a5200; stroke-width: 1.5; }
+  [data-style="5"] .blob { fill: url(#gBlue); fill-opacity: .85; stroke: #0d3a8a; }
+  [data-style="5"] .dot  { fill: #fff; stroke: #0d3a8a; stroke-width: 1.5; }
+  /* 操作の欄（PC では右、スマホでは上に重ねる） */
+  .panel { color: #eee; font-size: 14px; padding: 12px; width: 240px; }
+  .panel h1 { font-size: 16px; margin: 0 0 8px; }
+  .panel .row { margin: 10px 0 4px; font-weight: bold; }
+  .panel button {
+    font: inherit; font-size: 14px; margin: 2px 2px; padding: 6px 10px; border-radius: 6px;
+    border: 1px solid #888; background: #333; color: #eee; cursor: pointer;
+  }
+  .panel button.on { background: #ffd34d; color: #222; border-color: #ffd34d; font-weight: bold; }
+  .panel p { color: #aaa; font-size: 12px; line-height: 1.6; }
+  .readout { position: absolute; left: 8px; bottom: 8px; color: #fff; font-size: 13px; text-shadow: 0 0 3px #000, 0 0 3px #000; pointer-events: none; }
+  @media (max-aspect-ratio: 4/5) {
+    body { display: block; }
+    .game { width: 100vw; }
+    .panel {
+      position: fixed; top: 6px; left: 50%; transform: translateX(-50%); width: auto; max-width: calc(100vw - 12px);
+      padding: 4px 6px; background: rgba(0, 0, 0, .55); border-radius: 8px; z-index: 10; text-align: center; font-size: 12px;
+    }
+    .panel h1, .panel p, .panel .row { display: none; }
+    .panel button { font-size: 12px; padding: 4px 7px; margin: 1px; }
+  }
+</style>
+</head>
+<body>
+<div class="game" id="game">
+  <svg id="svg">
+    <defs>
+      <linearGradient id="gOrange" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff9253"/><stop offset="1" stop-color="#db3242"/></linearGradient>
+      <linearGradient id="gYellow" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffec80"/><stop offset="1" stop-color="#ffc21a"/></linearGradient>
+      <linearGradient id="gBlue" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7fb6ff"/><stop offset="1" stop-color="#2f6fe0"/></linearGradient>
+      <radialGradient id="gGloss" cx="35%" cy="30%" r="70%"><stop offset="0" stop-color="#fff" stop-opacity=".85"/><stop offset=".55" stop-color="#fff" stop-opacity="0"/></radialGradient>
+      <marker id="ah" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#fff"/></marker>
+    </defs>
+    <!-- プレイヤーが進む向きと強さ（確かめ用の矢印） -->
+    <line id="dirArrow" stroke="#fff" stroke-width="3" stroke-linecap="round" marker-end="url(#ah)" style="filter: drop-shadow(0 0 2px #000)" visibility="hidden"/>
+    <g class="stick" id="stick" data-style="1">
+      <path class="blob" id="blob" stroke-width="3"/>
+      <circle class="dot" id="dot"/>
+      <circle class="gloss" id="gloss"/>
+    </g>
+  </svg>
+  <div class="readout" id="readout"></div>
+</div>
+<div class="panel">
+  <h1>スティックの色の比較（試作 01）</h1>
+  <div class="row">色</div>
+  <div id="colors">
+    <button data-v="1">1 だいだい</button><button data-v="2">2 青緑</button><button data-v="3">3 白</button><button data-v="4">4 星の黄</button><button data-v="5">5 青</button>
+  </div>
+  <div class="row">大きさ</div>
+  <div id="sizes">
+    <button data-v="0.8">小</button><button data-v="1">中</button><button data-v="1.25">大</button>
+  </div>
+  <p>
+    画面のどこかを押したままずらすと、スティックが出ます。<br>
+    指（マウス）を大きく動かすと、根元がついてきます。<br>
+    「中」は Land のランドコンと同じ大きさ（幅 390 の画面のとき）。<br>
+    白い矢印はプレイヤーが進む向きと速さ（倒し具合）です。<br>
+    背景は止まった画像です（キャラは動きません）。
+  </p>
+</div>
+<script>
+// Land の src/input.ts（ランドコン）の動きと形を、そのまま写したもの。
+// 違い: ExamD はタップに意味が無いので、触った瞬間に出す。速さは倒し具合（0〜1）で変わる（ExamD の今のまま）。
+// 大きさは Land の値（CSS ドット）を「幅 390 の画面」の基準として、画面の幅に合わせて伸び縮みさせる。
+const LAND = { radius: 56, baseR: 26, tipR: 22, dotR: { 1: 11, 2: 15, 3: 12, 4: 12, 5: 12 } };
+const APPEAR_MS = 120, RELEASE_MS = 150;
+const game = document.getElementById('game');
+const stick = document.getElementById('stick');
+const blob = document.getElementById('blob');
+const dot = document.getElementById('dot');
+const gloss = document.getElementById('gloss');
+const arrow = document.getElementById('dirArrow');
+const readout = document.getElementById('readout');
+
+let style = 1, sizeMul = 1;
+let pid = null, origin = { x: 0, y: 0 }, tip = { x: 0, y: 0 }, releaseAnim = 0;
+
+function k() { return (game.clientWidth / 390) * sizeMul; } // 大きさの倍率
+function radius() { return LAND.radius * k(); }
+function local(e) { const r = game.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
+
+function setStyle(v) {
+  style = v; stick.dataset.style = String(v);
+  for (const b of document.querySelectorAll('#colors button')) b.classList.toggle('on', b.dataset.v === String(v));
+  applyDotR();
+}
+function setSize(v) {
+  sizeMul = v;
+  for (const b of document.querySelectorAll('#sizes button')) b.classList.toggle('on', b.dataset.v === String(v));
+  applyDotR();
+}
+function applyDotR() { const r = LAND.dotR[style] * k(); dot.setAttribute('r', r); gloss.setAttribute('r', r); }
+function placeDot(x, y) { for (const c of [dot, gloss]) { c.setAttribute('cx', x); c.setAttribute('cy', y); } }
+
+game.addEventListener('pointerdown', (e) => {
+  if (pid !== null) return; // 2 本目の指は使わない
+  game.setPointerCapture(e.pointerId);
+  pid = e.pointerId;
+  origin = local(e);
+  tip = { ...origin };
+  applyDotR();
+  draw();
+  playAppear();
+  report(0, 0, 0);
+});
+game.addEventListener('pointermove', (e) => {
+  if (e.pointerId !== pid) return;
+  const p = local(e);
+  const R = radius();
+  let dx = p.x - origin.x, dy = p.y - origin.y;
+  const dist = Math.hypot(dx, dy);
+  if (dist > R) {
+    // 輪の外へ出た分だけ、起点を指の方へ動かす（ランドコンと同じ）
+    const over = (dist - R) / dist;
+    origin.x += dx * over; origin.y += dy * over;
+    dx = p.x - origin.x; dy = p.y - origin.y;
+  }
+  tip = { x: origin.x + dx, y: origin.y + dy };
+  draw();
+  const d = Math.hypot(dx, dy);
+  report(d > 0 ? dx / d : 0, d > 0 ? dy / d : 0, Math.min(d / R, 1));
+});
+const release = (e) => {
+  if (e.pointerId !== pid) return;
+  pid = null;
+  playRelease();
+  report(0, 0, 0);
+};
+game.addEventListener('pointerup', release);
+game.addEventListener('pointercancel', release);
+
+function draw() {
+  blob.setAttribute('d', blobPath(origin.x, origin.y, tip.x, tip.y));
+  placeDot(tip.x, tip.y);
+}
+
+/** 進む向きと強さを、プレイヤーの位置から矢印で出す */
+function report(nx, ny, s) {
+  if (s <= 0.01) { arrow.setAttribute('visibility', 'hidden'); readout.textContent = pid !== null ? '強さ 0.00' : ''; return; }
+  const px = game.clientWidth * 0.5, py = game.clientHeight * 0.68; // 画像の中のプレイヤーのだいたいの位置
+  const len = game.clientWidth * 0.18 * s;
+  arrow.setAttribute('x1', px); arrow.setAttribute('y1', py);
+  arrow.setAttribute('x2', px + nx * len); arrow.setAttribute('y2', py + ny * len);
+  arrow.setAttribute('visibility', 'visible');
+  readout.textContent = `強さ ${s.toFixed(2)}`;
+}
+
+function playAppear() {
+  cancelAnimationFrame(releaseAnim);
+  stick.style.opacity = '1';
+  stick.classList.add('show');
+  for (const el of [blob, dot, gloss]) {
+    el.style.transformOrigin = `${origin.x}px ${origin.y}px`;
+    el.animate([{ transform: 'scale(0.5)' }, { transform: 'scale(1.08)', offset: 0.7 }, { transform: 'scale(1)' }],
+      { duration: APPEAR_MS, easing: 'ease-out' });
+  }
+}
+function playRelease() {
+  cancelAnimationFrame(releaseAnim);
+  const ox = origin.x, oy = origin.y, from = { ...tip }, t0 = performance.now();
+  const step = (now) => {
+    const t = Math.min((now - t0) / RELEASE_MS, 1);
+    const e = 1 - (1 - t) ** 3;
+    const x = from.x + (ox - from.x) * e, y = from.y + (oy - from.y) * e;
+    blob.setAttribute('d', blobPath(ox, oy, x, y));
+    placeDot(x, y);
+    stick.style.opacity = String(1 - t);
+    if (t < 1) releaseAnim = requestAnimationFrame(step);
+    else { stick.classList.remove('show'); blob.setAttribute('d', ''); }
+  };
+  releaseAnim = requestAnimationFrame(step);
+}
+
+/** ぷにっと伸びる形（Land の blobPath を、大きさの倍率つきにしたもの） */
+function blobPath(ox, oy, tx, ty) {
+  const R = radius();
+  const d = Math.hypot(tx - ox, ty - oy);
+  const t = Math.min(d / R, 1);
+  const r0 = LAND.baseR * k() * (1 - 0.4 * t);
+  const r1 = LAND.tipR * k();
+  const circle = (x, y, r) => `M${x - r},${y}a${r},${r} 0 1,0 ${2 * r},0a${r},${r} 0 1,0 ${-2 * r},0Z`;
+  if (d <= Math.abs(r0 - r1) + 1) return circle(tx, ty, Math.max(r0, r1));
+  const th = Math.atan2(ty - oy, tx - ox);
+  const al = Math.acos((r0 - r1) / d);
+  const u = (a) => [Math.cos(a), Math.sin(a)];
+  const [ax, ay] = u(th + al), [bx, by] = u(th - al);
+  const A0 = [ox + r0 * ax, oy + r0 * ay], A1 = [tx + r1 * ax, ty + r1 * ay];
+  const B1 = [tx + r1 * bx, ty + r1 * by], B0 = [ox + r0 * bx, oy + r0 * by];
+  const w = Math.min(r0, r1) * (1 - 0.45 * t);
+  const mx = (ox + tx) / 2, my = (oy + ty) / 2;
+  const [nx, ny] = u(th + Math.PI / 2);
+  const pinch = t * t;
+  const mix = (s, p) => [s[0] + (p[0] - s[0]) * pinch, s[1] + (p[1] - s[1]) * pinch];
+  const Ma = mix([(A0[0] + A1[0]) / 2, (A0[1] + A1[1]) / 2], [mx + nx * w, my + ny * w]);
+  const Mb = mix([(B0[0] + B1[0]) / 2, (B0[1] + B1[1]) / 2], [mx - nx * w, my - ny * w]);
+  const tipLarge = 2 * al > Math.PI ? 1 : 0;
+  const baseLarge = 2 * Math.PI - 2 * al > Math.PI ? 1 : 0;
+  return [`M${A0[0]},${A0[1]}`, `Q${Ma[0]},${Ma[1]} ${A1[0]},${A1[1]}`, `A${r1},${r1} 0 ${tipLarge},0 ${B1[0]},${B1[1]}`,
+    `Q${Mb[0]},${Mb[1]} ${B0[0]},${B0[1]}`, `A${r0},${r0} 0 ${baseLarge},0 ${A0[0]},${A0[1]}`, 'Z'].join(' ');
+}
+
+for (const b of document.querySelectorAll('#colors button')) b.addEventListener('click', () => setStyle(Number(b.dataset.v)));
+for (const b of document.querySelectorAll('#sizes button')) b.addEventListener('click', () => setSize(Number(b.dataset.v)));
+setStyle(1);
+setSize(1);
+</script>
+</body>
+</html>

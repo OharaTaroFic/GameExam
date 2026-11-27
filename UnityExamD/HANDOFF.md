@@ -1,6 +1,27 @@
 # UnityExamD 引き継ぎ資料
 
-最終更新: 2026-10-17（PC: MahiroDesktop で作業）
+最終更新: 2026-11-27（PC: DESKTOP-9I5RCOT で作業）
+
+## 0.1 スティックをぷにコン風に（2026-11-27、DESKTOP-9I5RCOT）→ **ユーザーが「完成」とした**
+
+**完成後の片付け（2026-11-27）**: AI（Unity MCP）のパッケージは、作業のため一時的に入れ直したが、また外した（Unity のパッケージ管理 `Client.Remove` で外し、`manifest.json`・`packages-lock.json` は前回の完成時と同じ中身に戻った。入れ直したときにできた `ProjectSettings/Packages/` も削除。`UserSettings/AI.*`・`Assets/_Recovery` はできていなかった）。**これ以降、Claude は Unity MCP で Unity を操作できない**（もう一度使うなら、`manifest.json` に `"com.unity.ai.assistant": "2.20.0-pre.2"` を足して入れ直し、終わったら同じ手順で外す）。
+外す前に確かめたこと: GameScene は遅い敵 1 体 (1.83, 0, 14.5)・星 1 個 (4.91, 0.5, 12.84)、5 シーンのプレイヤーに色・モーションの差分 0 件、Player.prefab の部品はすべて受け皿・モーションは idle1・walk1・run1・win1・lose1、StageChecker 0 件、Console のエラー・警告 0。外したあとは Editor.log でコンパイルのエラー無しを確認（`[Licensing::Client] Error: Code 404` はライセンス確認の記録で、外す前から出ている。無関係）。
+WebGL の書き出しとスマホでの確認は、今回はしていない。
+同じ日に Unity がプレイヤーの受け皿のマテリアル 5 個と `EditorBuildSettings.asset` を保存し直したが、改行の形が変わっただけで中身は同じ。
+
+- ユーザーの希望：画面のスティックを、Land リポジトリの「ランドコン」（白猫プロジェクトの「ぷにコン」に寄せた仮想スティック。`Land/src/input.ts`）のようにしたい
+- 決まったこと（ユーザー判断）:
+  - ランドコンから移すのは **3 つとも**：①起点が指についてくる（輪の外へ出たら根元ごと引っ張る）②ぷにっと伸びる見た目（根元の玉と指の玉をくびれた首でつなぐ）③出る・消える動き（膨らむ 0.12 秒、根元へ縮んで薄くなる 0.15 秒）
+  - **速さは今のまま倒し具合で変わる**（Land は一定だが、ExamD は足の滑り対策が倒し具合に合わせてあるため）
+  - **色は青**（ミニマップのプレイヤーの矢印と同じ系統。上 #7fb6ff → 下 #2f6fe0 のグラデーション、濃さ 0.85、ふち #0d3a8a、白い玉）。だいだい・青緑・白・星の黄と比べて選んだ。Claude のおすすめ（赤レンガ・ベージュの床から浮く、プレイヤーとつながる色）
+  - **大きさは「大」**＝ Land の 1.25 倍（Land の値は幅 390 の画面のドット。画面の幅に合わせて伸び縮み）。エディタの 1080 幅で、指の玉が動ける半径は 194（前は 110）
+- 比較に使った試作：`Prototypes/01_StickColor/index.html`（ブラウザで開く。背景はユーザーが撮ったゲーム画面。色 5 案・大きさ 3 段を切り替え、マウスや指で触れる）。スマホから見るための配信（`python -m http.server --bind 0.0.0.0`）は Claude Code の安全確認で止められたので、PC の Brave で見てもらった
+- 作ったもの:
+  - `Assets/Script/PuniStickGraphic.cs`（新規）：形をその場で描く UI の部品（`MaskableGraphic`）。Land の `blobPath` と同じ計算で輪郭を作り、三角形に分けて塗る。影（下へずらしてぼかす）、ふち（外と内を 1 画素ぼかしてギザギザを抑える）、白い玉とつや。動きは `Time.unscaledDeltaTime`。色・大きさ・動きの長さは Inspector で変えられる
+  - `Assets/Script/FloatingStick.cs`（書き直し）：起点が指についてくる、`PuniStickGraphic` を動かす、ドラッグの「遊び」を無くして触った瞬間から反応（`IInitializePotentialDragHandler`）。左スティックに送る値は「根元からの距離 ÷ 半径」（最大 1）。前の欄（土台・つまみ・半径・触っていないときの濃さ）は無くなった
+  - GameScene：`StickArea` の下の `StickBase`・`StickKnob` を削除。`TouchCanvas` の最後（一番手前）に画面いっぱいの `PuniStick`（`PuniStickGraphic`）を置き、`FloatingStick` の欄につないだ。使わなくなった `Assets/UI/Stick/`（StickBase.png・StickKnob.png。参照 0 を全数で確認）を削除
+- 確かめたこと（エディタ、MCP で指の操作をまねた）: 押して半径より遠くへずらすと根元がついてくる・左スティックの値が向きどおり（強さ 1）・プレイヤーが歩く、離すと消えて値が 0、Console のエラー・警告 0、StageChecker 0 件。撮った画面で、形・色が試作どおりに出ていることを確認
+- 一括ビルドツールの場所は、この PC では `C:\Users\teacherM\Desktop\GitHub\GameExam\Tools\UnityExamD_ビルドツール`（下の「0」の 5 は MahiroDesktop の書き方）。ExamC 版のツールには 2026-11-10 に「Unity Hub に未ログインで失敗したら知らせる」処理が足されたが、ExamD 版にはまだ無い
 
 ## 0. 次にやること（ここから再開）
 
