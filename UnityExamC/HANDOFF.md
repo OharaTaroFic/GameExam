@@ -2,11 +2,28 @@
 
 最終更新: 2026-12-01（PC: DESKTOP-PQVRFG7 で作業）
 
+**今後の予定（2026-12-01 にユーザーが示した順）**: ① C のスライドの改修（済み、「0.3」）→ ② D の作成（C の内容にコーディングも足したようなもの）→ ③ D のスライドの作成。②③はまだ何も決めていない
+
+## 0.3 C のスライドの改修（2026-12-01、DESKTOP-PQVRFG7）→ **ユーザーが「完成」とした**
+
+- 対象は `GameExam/ExamC_ゲーム開発総合体験.pptx`（もとは ExamD のスライド。19 枚）。ユーザーが 1 枚ずつ見て、直したのは 2 枚と、足したのが 1 枚（ほかは「大丈夫」）。直したあと、同じ名前の `.pdf` を PowerPoint で作り直した（20 ページ）
+  - **3 枚目（本日のアジェンダ）**: 「オリジナルゲームの作成」の横長の迷路 2 枚を、スマホの縦画面 2 枚（置く前／敵と星を置いた後）に。キャラ作成の 2 枚と同じ高さ・ずらし方で並べ、黄色い曲がった矢印を画像の右へ寄せた
+  - **13 枚目**: 左の迷路の全体図を、ゲームと同じ向き（スタートが下）の縦長の全体図に。右のゲーム画面（紫の服・横長）は元のまま（ユーザーの指示は左だけ）
+  - **新しい 19 枚目「タイトルシーンに名前を書こう！」**（ユーザーの希望。18 枚目のテストプレイと、LINE 登録の間。全部で 20 枚になった）: 左に Hierarchy と Inspector の画面（②「Name」の行、③ Text の欄を赤い枠で囲む）、黄色い矢印（13 枚目から写した）、右に「制作：大原太郎」と入れたタイトル画面（例の名前はユーザーが決めた）、下に手順 ①〜④（TitleScene をダブルクリック → Name をクリック → Text を自分の名前に → Ctrl + S）、「ゲームに名前が出る！」。19 枚目（LINE 登録）を複製して題とロゴだけ残して作った。Inspector の画面は、Unity を手前に出して PC の画面ごと撮り（この PC は表示倍率 100%）、切り出して赤い枠を描いた（`screen_unity_v1.png` → `inspector_name_v2.png`）
+- 画像は Unity MCP で撮った（`Prototypes/02_SlideShots/`。試し撮りも残した。`final_before.png`・`final_after.png`・`maze_top_v1.png` がスライドに使ったもの）
+  - 縦画面: 再生して `ScreenCapture.CaptureScreenshot`（Game タブは 1080×1920）。キャラの色は再生中にだけ直接代入（体 m_body_red・目 m_eyes_green1・髪 m_hair_gold1・剣と盾 m_swordShield_gold・弓矢 m_bowArrow_brown。プレハブには保存されない）。置いた後は、撮影用に敵 2 体・星 7 個をシーンに足し（保存しない）、敵の `Enemy`・`NavMeshAgent` を切り、星 3 個を隠して 3/8 に、`FloatingStick` の `OnPointerDown`/`OnDrag` を直接呼んで 0.3 秒走らせてから `Time.timeScale = 0`、プレイヤーをスタート位置に戻して撮った
+  - 全体図: 一時的な正射影カメラ（`HideAndDontSave`）を迷路の真上に置き、`Camera.Render` で撮った（外周は x −10〜10、z −12.4〜18.6）
+  - **注意: ステージの点検（StageChecker）は再生の直前に確認の画面を出し、問題があると再生を止める。** MCP からは閉じられないので、ユーザーに押してもらった。撮影用に物を置くときは、迷路の中・スタートから 4 以上離して置く
+- 撮影のため AI（Unity MCP）のパッケージを一時的に入れ、終わったら `Client.Remove` で外した（新しい 19 枚目のためにもう一度入れて、また外した）。`manifest.json`・`packages-lock.json` は前回のコミットと同じ中身。`ProjectSettings/Packages/`・`UserSettings/AI.Generators` も削除。コンパイルのエラー 0。Unity が改行だけ変えたマテリアル 5 個などは git で戻した
+- **Unity が `ProjectSettings.asset` の `projectName` を `UnityExamD` に戻した**（Unity Cloud 側のプロジェクト名と結び付いた欄と見ている。ゲームには出ない）。Unity に合わせてそのままにした。`productName` は `UnityExamC` のまま
+- Unity 6.3 が `UnityExamC.slnx` を作る（`.gitignore` は `*.sln` だけなので、git に「新しいファイル」と出る）。git には入れていない
+- `スマホWebGL_落とし穴と対策.md` は、作業中にユーザーが `GameExam/` 直下から `UnityExamC/` の中へ移した
+
 ## 0.2 UnityExamD を UnityExamC に改名（2026-12-01、DESKTOP-PQVRFG7）
 
 - ユーザーが、前の ExamC を `GameExam/00_old/` に移し（`old_UnityExamC`・`old_ExamC_ゲーム開発総合体験.pptx/.pdf`）、`UnityExamD` を `UnityExamC` に、`ExamD_ゲーム開発総合体験.pptx/.pdf` を `ExamC_…` に名前を変えた。改名後のファイル 610 個が、改名前のコミット d92b8f4 の UnityExamD と全部同じ中身であることを確かめた
 - Claude が続けて直したもの（ユーザーの了承済み）:
-  - `ProjectSettings.asset` の `productName`・`metroPackageName`・`metroApplicationDescription`・`projectName` を `UnityExamC` に（書き出したゲームに出る名前が変わる）
+  - `ProjectSettings.asset` の `productName`・`metroPackageName`・`metroApplicationDescription`・`projectName` を `UnityExamC` に（書き出したゲームに出る名前が変わる。`projectName` は、あとで Unity を開いたら `UnityExamD` に戻された。「0.3」）
   - ビルドツール: 前の ExamC 用 `Tools/UntiyExamC_ビルドツール` を `00_old/old_UntiyExamC_ビルドツール` に移し、ExamD 用 `Tools/UnityExamD_ビルドツール` を `Tools/UnityExamC_ビルドツール` に改名。中の表記（`BatchBuild.cs` の説明と記録の目印 `[ExamDBuild]`→`[ExamCBuild]`、`build.ps1` の見出し、手順書の題）も ExamC に
   - `CLAUDE.md`、この資料の題、`GameExam/スマホWebGL_落とし穴と対策.md` の場所の表記
 - **わざと残した「ExamD」**: EditorPrefs のキー `UnityExamD.KeyboardEnabled` など 4 個（変えると PC ごとの先生用の切り替えが消える）、シェーダー名 `UnityExamD/WorldTiled`（画面に出ない）、試作 `Prototypes/01_StickColor`（実験の記録）
