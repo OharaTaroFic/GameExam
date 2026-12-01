@@ -12,13 +12,11 @@ EditorBuildSettings:
     path: Assets/GameScene.unity
     guid: 1c9f9f50326be214096fc6110757628f
   - enabled: 1
-    path: Assets/LoseScene.unity
-    guid: 787612384fb64b747a49bade7d7c5e9f
-  - enabled: 1
     path: Assets/WinScene.unity
     guid: c6d550227d53c31439cebec324f5d240
   - enabled: 1
-    path: Assets/EditScene.unity
-    guid: d1a974cadd3f16c42ac883b13e561dc5
-  m_configObjects: {}
+    path: Assets/LoseScene.unity
+    guid: 787612384fb64b747a49bade7d7c5e9f
+  m_configObjects:
+    com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
   m_UseUCBPForAssetBundles: 0

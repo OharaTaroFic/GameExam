@@ -3,7 +3,7 @@
 体験授業で高校生に作らせ、LINE で URL を配る、スマホ縦画面の Unity WebGL ゲーム（ExamE など）を作るときに、**ちゃんと動かすため**の知見。
 どういうゲームにするかは毎回変わるので、ここには書かない。
 
-- 出どころ: UnityExamD（`UnityExamD/`、Unity 6000.3.24f1）を 2026-10-15〜17 に作って完成させたときに、実際に踏んで確かめたこと。経緯と細かい数字は `UnityExamD/HANDOFF.md`
+- 出どころ: UnityExamD（2026-12-01 に `UnityExamC/` へ改名。Unity 6000.3.24f1）を 2026-10-15〜17 に作って完成させたときに、実際に踏んで確かめたこと。経緯と細かい数字は `UnityExamC/HANDOFF.md`。下の「ExamD」はこのプロジェクト、「ExamC」は前の ExamC（今は `00_old/old_UnityExamC`）のこと
 - 実機: POCO M7 Pro 5G（Android 16、GPU は PowerVR B-Series BXM-8-256）、Brave。実サーバー: fic2022.boo.jp（ロリポップ、LiteSpeed）
 - 確かめていないものは、そう書いてある
 
@@ -13,8 +13,8 @@
 |---|---|---|
 | 描画の方式 | **ビルトイン**（URP にしない） | URP だと、PowerVR の GPU のスマホでゲーム画面に入って約 2 秒で落ちた（下の 2） |
 | 書き出しの圧縮 | **Gzip ＋ Decompression Fallback** | サーバーの設定なしで開ける。大きさは圧縮なしの約半分（68MB → 36MB） |
-| 書き出しのページ | **自作の雛形**（`UnityExamD/Assets/WebGLTemplates/TapToStart`） | 音・全画面のため（下の 3） |
-| 1 秒のコマ数 | **30fps**（`UnityExamD/Assets/Script/FrameRate.cs`） | 全画面で 60fps だとカクついた（下の 3） |
+| 書き出しのページ | **自作の雛形**（`UnityExamC/Assets/WebGLTemplates/TapToStart`） | 音・全画面のため（下の 3） |
+| 1 秒のコマ数 | **30fps**（`UnityExamC/Assets/Script/FrameRate.cs`） | 全画面で 60fps だとカクついた（下の 3） |
 | Unity ロゴ（Splash Screen） | **切る** | 「タップしてはじめる」の幕がロゴにかぶる。Unity 6 は Personal でも切れる |
 | 生徒の操作 | **画面のスティックだけ**。キーボードは開発用に隠す | PC のキーボードで作ったステージが、スマホでは難しすぎる、を防ぐ |
 | 自作クラスの名前 | **`PlayerSettings` などの Unity の名前と同じ名前を付けない** | UnityExamD では `PlayerSettings` を作ってしまい、書き出しの設定を触るたびに取り違えた（下の 5） |
@@ -51,12 +51,12 @@
 
 - **自作のクラス名が Unity の名前とぶつかる。** UnityExamD には `PlayerSettings`（プレイヤーの見た目の設定）を作ってしまい、エディタのスクリプトや一括ビルドの `BatchBuild.cs` の中で `PlayerSettings.WebGL…` が通らず、コンパイルで止まった（一括ビルドは 1 回目これで全部失敗した）。`UnityEditor.PlayerSettings` と書けば通るが、最初から別の名前にする
 - **生徒の C# が Shift-JIS で保存される**のを防ぐため、`.editorconfig`（`[*.cs] charset = utf-8-bom`、`end_of_line = crlf`）と `.vscode/settings.json` をプロジェクトに入れる
-- **Game タブの大きさ・Scene ビューのカメラ・Scene ビューで選べない設定は、PC ごとの Library に保存される。** 配ったばかりの生徒の PC では効いていない。エディタのスクリプトで、起動直後やシーンを開いたときにかけ直す（`UnityExamD/Assets/Script/Editor/GameViewPortrait.cs`・`SceneViewStart.cs`・`StageGuard.cs`）。`EditorApplication.delayCall` は Unity の窓が裏にあると動かないことがあるので、`EditorApplication.update` を使う
-- **生徒に選ばせるマテリアルが、いつの間にか別のマテリアルの「変種」（親付き）になって、色が変わる事故が 2 回起きた。** どの操作で起きたかは特定できていない（マテリアルを別のマテリアルの上に落とすと起きるが、その操作はしていなかった）。対策として、`AssetModificationProcessor.IsOpenForEdit` で編集できないようにし、親が付いたら Console に記録するようにした（`UnityExamD/Assets/Script/Editor/MaterialGuard.cs`）。部品へ貼ること自体は今までどおりできる。起きたら git で戻す
-- **シーンで変えたものを、別のシーンにも引き継ぐ**（EditScene で塗った色を GameScene にも）には、プレハブへの書き込みが要る。`ObjectChangeEvents.changesPublished` で拾って `PrefabUtility.ApplyPropertyOverride`。**再生中の変更は、再生中はプレハブのインスタンスと判定されない**ので、止めたときに `LoadPrefabContents` → `SaveAsPrefabAsset`（`UnityExamD/Assets/Script/Editor/PlayerPrefabSync.cs`）
+- **Game タブの大きさ・Scene ビューのカメラ・Scene ビューで選べない設定は、PC ごとの Library に保存される。** 配ったばかりの生徒の PC では効いていない。エディタのスクリプトで、起動直後やシーンを開いたときにかけ直す（`UnityExamC/Assets/Script/Editor/GameViewPortrait.cs`・`SceneViewStart.cs`・`StageGuard.cs`）。`EditorApplication.delayCall` は Unity の窓が裏にあると動かないことがあるので、`EditorApplication.update` を使う
+- **生徒に選ばせるマテリアルが、いつの間にか別のマテリアルの「変種」（親付き）になって、色が変わる事故が 2 回起きた。** どの操作で起きたかは特定できていない（マテリアルを別のマテリアルの上に落とすと起きるが、その操作はしていなかった）。対策として、`AssetModificationProcessor.IsOpenForEdit` で編集できないようにし、親が付いたら Console に記録するようにした（`UnityExamC/Assets/Script/Editor/MaterialGuard.cs`）。部品へ貼ること自体は今までどおりできる。起きたら git で戻す
+- **シーンで変えたものを、別のシーンにも引き継ぐ**（EditScene で塗った色を GameScene にも）には、プレハブへの書き込みが要る。`ObjectChangeEvents.changesPublished` で拾って `PrefabUtility.ApplyPropertyOverride`。**再生中の変更は、再生中はプレハブのインスタンスと判定されない**ので、止めたときに `LoadPrefabContents` → `SaveAsPrefabAsset`（`UnityExamC/Assets/Script/Editor/PlayerPrefabSync.cs`）
 - **モーションの FBX に、部品の表示スイッチ（Renderer の `m_Enabled`）のカーブが入っていることがある。** 再生すると持ち物が消える。`LateUpdate` で `enabled = true` に戻すと効いた
 - **モーションを Animator Controller ごと差し替えると、パッと切り替わってガタつく。** 土台の Animator Controller（ブレンドツリー）に `AnimatorOverrideController` でクリップを差し込み、`CrossFadeInFixedTime` で重ねる。足が地面を滑るのは、移動の速さとモーションの本来の速さの差（UnityExamD の `MotionSpeeds.cs`・`Editor/MotionSpeedsBaker.cs` で、足の骨の動きから測って合わせた）
-- **引き伸ばした箱に模様を貼ると、模様も伸びる。** 場所で模様を貼るシェーダー（`UnityExamD/Assets/Shader/WorldTiled.shader`。ビルトインのサーフェスシェーダー）にすると、壁を伸ばしても模様の大きさが変わらない。スマホでも問題なく動いた
+- **引き伸ばした箱に模様を貼ると、模様も伸びる。** 場所で模様を貼るシェーダー（`UnityExamC/Assets/Shader/WorldTiled.shader`。ビルトインのサーフェスシェーダー）にすると、壁を伸ばしても模様の大きさが変わらない。スマホでも問題なく動いた
 - **エディタで `Application.runInBackground = true` を実行すると、プロジェクトの設定（`PlayerSettings.runInBackground`）に残り、書き出した版にも効く**（裏に回ってもゲームが止まらなくなる）
 - パッケージを外して Unity を開き直すと、開いていたシーンの控え `Assets/_Recovery/0.unity` ができることがある。中身が同じなら消してよい
 - **使われていない物を洗い出すときは、フォルダを丸ごと「使われている起点」に入れない**（その中の使われていない画像を見落とした）。起点は `.mat`・`.controller` など種類で絞る
@@ -69,7 +69,7 @@
 
 ## 7. 一括ビルド（生徒全員の分を書き出す）
 
-`Tools/UnityExamD_ビルドツール` を写して直せば使える（使い方は中の `はじめに読む_手順書.txt`）。作るときに踏んだこと:
+`Tools/UnityExamC_ビルドツール`（旧 UnityExamD_ビルドツール）を写して直せば使える（使い方は中の `はじめに読む_手順書.txt`）。作るときに踏んだこと:
 
 - **ExamC の道具は、書き出しの設定（雛形・圧縮）を上書きしていた。** そのままだと、音・全画面の対策が消える。`tools/BatchBuild.cs` の設定を、そのゲームの設定にそろえる
 - **Unity はフォルダ名を中のファイル名に使う**（`<フォルダ名>.data.unityweb` など）。作品の名前（日本語）のフォルダに直接書き出さず、`WebGL` という名前で書き出してから移すと、ファイル名が `WebGL.*` にそろう
