@@ -1,6 +1,8 @@
 # UnityExamC（旧 UnityExamD）引き継ぎ資料
 
-最終更新: 2026-12-01（PC: DESKTOP-PQVRFG7 で作業）
+最終更新: 2026-12-03（PC: FIC-PCROOM4B-00 で作業）
+
+**2026-12-03: 一括ビルドツール（`GameExam/Tools/UnityExamC_ビルドツール`）を作り直した。** D 用のツールで直して実物の Unity で確かめたものを、コーディング体験の差し替えを除いて写した（成功の印のあと終わらない Unity を止める・固まったら止めて 1 回やり直す・窓を閉じたら Unity も止まる・クリックで止まらない・実行ごとの記録・失敗の理由の判定・ライセンス未ログインの知らせ・秒まで出る経過など）。詳しい経緯と試験の結果は `../UnityExamD/HANDOFF.md` の「0」。C 用でも UnityExamC を写した試しの作品で通し、成功（ゼロから 3.9 分）。コミットはまだ
 
 **今後の予定（2026-12-01 にユーザーが示した順）**: ① C のスライドの改修（済み、「0.3」）→ ② D の作成（C の内容にコーディングも足したようなもの）→ ③ D のスライドの作成。**② は 2026-12-01 に `GameExam/UnityExamD/` を作った（このプロジェクトを丸ごと写した）。D の作業と引き継ぎは、そちらの `HANDOFF.md` で行う**
 
@@ -49,7 +51,7 @@ WebGL の書き出しとスマホでの確認は、今回はしていない。
   - `Assets/Script/FloatingStick.cs`（書き直し）：起点が指についてくる、`PuniStickGraphic` を動かす、ドラッグの「遊び」を無くして触った瞬間から反応（`IInitializePotentialDragHandler`）。左スティックに送る値は「根元からの距離 ÷ 半径」（最大 1）。前の欄（土台・つまみ・半径・触っていないときの濃さ）は無くなった
   - GameScene：`StickArea` の下の `StickBase`・`StickKnob` を削除。`TouchCanvas` の最後（一番手前）に画面いっぱいの `PuniStick`（`PuniStickGraphic`）を置き、`FloatingStick` の欄につないだ。使わなくなった `Assets/UI/Stick/`（StickBase.png・StickKnob.png。参照 0 を全数で確認）を削除
 - 確かめたこと（エディタ、MCP で指の操作をまねた）: 押して半径より遠くへずらすと根元がついてくる・左スティックの値が向きどおり（強さ 1）・プレイヤーが歩く、離すと消えて値が 0、Console のエラー・警告 0、StageChecker 0 件。撮った画面で、形・色が試作どおりに出ていることを確認
-- 一括ビルドツールの場所は、この PC では `C:\Users\teacherM\Desktop\GitHub\GameExam\Tools\UnityExamC_ビルドツール`（2026-12-01 に UnityExamD_ビルドツール から改名。下の「0」の 5 は MahiroDesktop の書き方）。前の ExamC 版のツール（今は `00_old/old_UntiyExamC_ビルドツール`）には 2026-11-10 に「Unity Hub に未ログインで失敗したら知らせる」処理が足されたが、この版にはまだ無い
+- 一括ビルドツールの場所は、この PC では `C:\Users\teacherM\Desktop\GitHub\GameExam\Tools\UnityExamC_ビルドツール`（2026-12-01 に UnityExamD_ビルドツール から改名。下の「0」の 5 は MahiroDesktop の書き方）。前の ExamC 版のツール（今は `00_old/old_UntiyExamC_ビルドツール`）には 2026-11-10 に「Unity Hub に未ログインで失敗したら知らせる」処理が足されたが、この版にはまだ無い（→ 2026-12-03 の作り直しで入った。上の冒頭）
 
 ## 0. 次にやること（ここから再開）
 
