@@ -351,7 +351,7 @@ Get-ChildItem -Path $SrcRoot -Directory -ErrorAction SilentlyContinue | Sort-Obj
 
     $targets += [pscustomobject]@{
         Src = $src; Name = $name; Path = $dir.FullName; Version = $ver; Exe = $hit.Exe
-        Fixed = @(); AnswerRetried = $false; GeneralRetried = $false; Attempts = 0
+        Fixed = @(); AnswerRetried = $false; GeneralRetried = $false; Attempts = 0; LibCopied = $false
     }
 }
 Save-Map
@@ -406,7 +406,7 @@ function Write-Record([string]$Msg) {
 }
 
 $freeGB = '?'
-try { $freeGB = [math]::Round((New-Object IO.DriveInfo ([IO.Path]::GetPathRoot($Base))).AvailableFreeSpace / 1GB) } catch { }
+try { $freeGB = [math]::Round((New-Object IO.DriveInfo ([IO.Path]::GetPathRoot($Base))).AvailableFreeSpace / 1GB) } catch { $freeGB = "?（$($_.Exception.Message)）" }
 Write-Record "始める  $((Get-Date).ToString('yyyy-MM-dd'))  PC=$env:COMPUTERNAME  メモリ=${ramGB}GB  コア=$cores  空き=${freeGB}GB"
 Write-Record "設定  同時=$parallel（上限 $MaxParallel・自動 $autoParallel）  固まった判定=${StallMinutes}分  上限=${LimitMinutes}分  終了待ち=${ExitGraceSec}秒  簡易編集モード切り=$script:NativeReady  窓と連動=$script:JobReady"
 Write-Record "Unity  $(($installed | ForEach-Object { $_.Version }) -join ', ')"
@@ -804,11 +804,10 @@ function Complete-Attempt($Job, [string]$How) {
 
     # この道具が写した Library は、容量を空けるため消す（写し元の作品の分は残す）
     if ($ok -and -not $script:Seed) { $script:Seed = $t.Path }
-    if ($Job.CopiedLibrary -and $t.Path -ne $script:Seed) {
+    if ($t.LibCopied -and $t.Path -ne $script:Seed) {
         $lib = Join-Path $t.Path 'Library'
-        if (-not (Remove-Folder $lib)) {
-            Write-Record "        写した Library を消しきれませんでした（手で消してください）: $lib"
-        }
+        if (Remove-Folder $lib) { $t.LibCopied = $false }
+        else { Write-Record "        写した Library を消しきれませんでした（手で消してください）: $lib" }
     }
 
     # ライセンスが無いと残りも必ず同じ理由で失敗するので、始めない
@@ -873,7 +872,8 @@ function Wait-Slot([switch]$All) {
     while ($true) {
         Watch-Jobs
         Draw
-        $busy = if ($All) { $running.Count -gt 0 } else { $running.Count -ge $script:Limit }
+        # All のときも、答えに差し替えた作品が順番待ちに戻ってきたら、全部を待たずに抜けて始める
+        $busy = if ($All) { $running.Count -gt 0 -and $queue.Count -eq 0 } else { $running.Count -ge $script:Limit }
         if (-not $busy) { break }
         Start-Sleep -Seconds 3
     }
@@ -892,6 +892,7 @@ function Wait-Seed {
 
 function Start-Attempt($T, [bool]$Copied) {
     $T.Attempts++
+    if ($Copied) { $T.LibCopied = $true }   # この道具が Library を写した（やり直しの回でも、成功したら消すため覚えておく）
     $tmp = Join-Path $WorkDir "$($T.Name)\WebGL"
     $logName = if ($T.Attempts -eq 1) { "$($T.Name).log" } else { "$($T.Name)_$($T.Attempts)回目.log" }
     $log = Join-Path $RunDir $logName
